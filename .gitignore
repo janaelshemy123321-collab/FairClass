@@ -22,3 +22,16 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Maven build output
+target/
+
+# FairClass runtime data and exported records
+fairclass-data-v2.dat
+*.csv
+
+# NetBeans private settings
+nbproject/private/
+
+# macOS
+.DS_Store
