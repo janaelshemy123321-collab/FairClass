@@ -1,0 +1,13 @@
+@startuml state-session
+!pragma layout smetana
+skinparam shadowing false
+title State diagram: life cycle of a ClassSession (lecture)
+[*] --> SCHEDULED : new ClassSession(id, course, startTime)
+SCHEDULED --> ACTIVE : startSession()
+ACTIVE : questions can be asked
+ACTIVE : the whiteboard can be used
+ACTIVE --> COMPLETED : endSession()\n/ close all open questions
+COMPLETED : no new questions
+COMPLETED : lecture record can be exported
+COMPLETED --> [*]
+@enduml

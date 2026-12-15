@@ -1,0 +1,192 @@
+@startuml class-diagram
+!pragma layout smetana
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title FairClass model package
+
+abstract class User {
+  - id : int {final}
+  - name : String
+  - email : String
+  - salt : String
+  - passwordHash : String
+  + User(id, name, email, password)
+  + checkPassword(password) : boolean
+  + changePassword(old, new) : void
+  + {abstract} getRole() : String
+  + displayInfo() : void
+  + equals(o) : boolean
+  + hashCode() : int
+}
+class Student {
+  - regNumber : String
+  + getRole() : String
+}
+class Instructor {
+  - instructorCode : String
+  + getRole() : String
+}
+User <|-- Student
+User <|-- Instructor
+
+class Course {
+  - courseId : int {final}
+  - courseName : String
+  - students : Set<Student>
+  - sessions : List<ClassSession>
+  - quizzes : List<Quiz>
+  + addStudent(s) : void
+  + removeStudent(s) : void
+  + isEnrolled(s) : boolean
+  + addSession(session) : void
+  + addQuiz(quiz) : void
+}
+Course "0..*" o-- "1" Instructor : taught by >
+Course "0..*" o-- "0..*" Student : enrols >
+Course "1" *-- "0..*" ClassSession : sessions
+Course "1" *-- "0..*" Quiz : quizzes
+
+enum SessionStatus {
+  SCHEDULED
+  ACTIVE
+  COMPLETED
+}
+class ClassSession {
+  - sessionId : int {final}
+  - startTime : LocalDateTime
+  - status : SessionStatus
+  - questions : List<Question>
+  - boardPages : List<BoardPage>
+  + startSession() : void
+  + endSession() : void
+  + addQuestion(q) : void
+  + submitAnswer(id, student, q, answer, now) : QuestionResponse
+  + getAskedQuestions() : List<Question>
+  + closeExpiredQuestions(now) : int
+  + draw(stroke) : void
+  + newBoardPage(now) : BoardPage
+}
+ClassSession --> SessionStatus
+ClassSession "1" *-- "0..*" Question : live questions
+ClassSession "1" *-- "1..*" BoardPage : whiteboard
+
+class BoardPage {
+  - pageNumber : int {final}
+  - createdAt : LocalDateTime
+  - strokes : List<Stroke>
+  + addStroke(s) : void
+  + undo() : boolean
+  + clear() : void
+}
+class Stroke {
+  - color : String
+  - width : double
+  - points : float[]
+}
+BoardPage "1" *-- "0..*" Stroke
+
+enum QuestionStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+abstract class Question {
+  - questionId : int {final}
+  - questionText : String
+  - marks : double
+  - status : QuestionStatus
+  - responses : Map<Student, QuestionResponse>
+  - targetStudents : Set<Student>
+  - activatedAt : LocalDateTime
+  - closesAt : LocalDateTime
+  + activateQuestion(now, seconds) : void
+  + closeQuestion() : void
+  + closeIfExpired(now) : boolean
+  + getRemainingSeconds(now) : long
+  + setTargetStudents(students) : void
+  + isFor(student) : boolean
+  + addResponse(r) : void
+  + getResultFor(student) : AnswerResult
+  + {abstract} getQuestionType() : String
+}
+Question --> QuestionStatus
+Question ..> AnswerResult
+
+interface AutoGradable <<interface>> {
+  + checkAnswer(answer) : boolean
+  + getCorrectAnswer() : String
+}
+class MultipleChoiceQuestion {
+  - options : List<String>
+  - correctAnswer : String
+}
+class TrueFalseQuestion {
+  - correctAnswer : boolean
+}
+class EssayQuestion
+Question <|-- MultipleChoiceQuestion
+Question <|-- TrueFalseQuestion
+Question <|-- EssayQuestion
+AutoGradable <|.. MultipleChoiceQuestion
+AutoGradable <|.. TrueFalseQuestion
+
+class QuestionResponse {
+  - responseId : int {final}
+  - answer : String
+  - submittedAt : LocalDateTime
+  - grade : double
+  - feedback : String
+  - graded : boolean
+  + autoGrade() : boolean
+  + gradeAnswer(grade, feedback) : void
+}
+Question "1" *-- "0..*" QuestionResponse : one per student
+QuestionResponse "0..*" --> "1" Student
+
+enum AnswerResult {
+  CORRECT
+  PARTIAL
+  WRONG
+  PENDING
+  WAITING
+  NOT_ANSWERED
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+class Quiz {
+  - quizId : int {final}
+  - title : String
+  - durationMinutes : int
+  - status : QuizStatus
+  - endTime : LocalDateTime
+  - questions : List<Question>
+  + publishQuiz(now) : void
+  + closeQuiz() : void
+  + closeIfExpired(now) : boolean
+  + submitAnswer(...) : QuestionResponse
+  + getScore(student) : double
+  + calculateTotalMarks() : double
+}
+Quiz --> QuizStatus
+Quiz "1" *-- "1..*" Question : quiz questions
+
+class QuestionFactory <<Factory>> {
+  + {static} createQuestion(type, id, text, marks, options, correct) : Question
+}
+QuestionFactory ..> Question : creates
+
+class CourseStatistics {
+  + getAskedCount(student) : int
+  + countResults(student, result) : int
+  + getParticipationRate(student) : double
+  + getLiveMarks(student) : double
+  + getNonParticipants() : List<Student>
+  + getQuizAverage(quiz) : double
+}
+CourseStatistics --> Course : reads
+@enduml

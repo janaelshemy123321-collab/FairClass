@@ -1,0 +1,48 @@
+@startuml sequence-ask-question
+skinparam shadowing false
+title Sequence 1: the instructor asks a timed question and the timer closes it
+actor Instructor
+participant "app.js\n(Lecture Room)" as UI
+participant ApiHandler
+participant FairClassApi
+participant "QuestionFactory" as F
+participant ":ClassSession" as S
+participant ":Question" as Q
+participant QuizTimer
+participant DataStore
+
+Instructor -> UI : write question, choose\ntimer (30 s) and students
+UI -> ApiHandler : POST /api/sessions/{id}/ask
+ApiHandler -> ApiHandler : check token
+alt not logged in
+  ApiHandler --> UI : 401 "Please log in again"
+else logged in
+  ApiHandler -> FairClassApi : run route (inside synchronized(store))
+  FairClassApi -> FairClassApi : instructorSession(req)
+  alt lecture not started
+    FairClassApi --> ApiHandler : IllegalStateException
+    ApiHandler --> UI : 400 "Start the lecture first"
+  else lecture ACTIVE
+    FairClassApi -> F : createQuestion(type, id, text, marks, options, correct)
+    F --> FairClassApi : question (MCQ / TF / Essay)
+    FairClassApi -> S : addQuestion(question)
+    opt studentIds sent
+      FairClassApi -> Q : setTargetStudents(targets)
+    end
+    FairClassApi -> Q : activateQuestion(now, 30)
+    Q -> Q : status = ACTIVE\nclosesAt = now + 30 s
+    FairClassApi -> QuizTimer : schedule(question)
+    FairClassApi --> ApiHandler : questionResults (JSON)
+    ApiHandler -> DataStore : save()
+    ApiHandler --> UI : 200 + JSON
+    UI --> Instructor : live result card with countdown
+  end
+end
+... 30 seconds later (background thread "quiz-timer") ...
+QuizTimer -> Q : closeIfExpired(now) [synchronized(store)]
+Q -> Q : status = CLOSED
+Q --> QuizTimer : true
+QuizTimer -> DataStore : save()
+UI -> ApiHandler : GET /api/sessions/{id}/room (every 1 s)
+ApiHandler --> UI : results: CORRECT / WRONG / NOT_ANSWERED per student
+@enduml

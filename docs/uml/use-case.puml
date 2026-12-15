@@ -1,0 +1,44 @@
+@startuml use-case
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor Instructor
+actor Student
+actor "Timer\n(background thread)" as Timer
+rectangle "FairClass" {
+  usecase "Log in" as UC1
+  usecase "Run a lecture" as UC2
+  usecase "Ask a live question" as UC3
+  usecase "Send to selected students" as UC3b
+  usecase "See live results\n(right / wrong / no answer)" as UC5
+  usecase "Grade an essay answer" as UC6
+  usecase "Write on the whiteboard" as UC8
+  usecase "Export lecture record\n(PDF / CSV)" as UC9
+  usecase "Create and publish a quiz" as UC14
+  usecase "View statistics" as UC11
+  usecase "Manage students" as UC12
+  usecase "Answer a live question" as UC4
+  usecase "Watch the whiteboard" as UC8b
+  usecase "Take a quiz" as UC10
+  usecase "View my results" as UC13
+  usecase "Close question / quiz\nwhen time is up" as UC7
+}
+Instructor --> UC1
+Instructor --> UC2
+Instructor --> UC3
+Instructor --> UC5
+Instructor --> UC8
+Instructor --> UC9
+Instructor --> UC14
+Instructor --> UC11
+Instructor --> UC12
+UC3b .> UC3 : <<extend>>
+UC6 .> UC5 : <<extend>>
+UC1 <-- Student
+UC4 <-- Student
+UC8b <-- Student
+UC10 <-- Student
+UC13 <-- Student
+UC7 <-- Timer
+@enduml

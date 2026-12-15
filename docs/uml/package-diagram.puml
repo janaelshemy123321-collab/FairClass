@@ -1,0 +1,24 @@
+@startuml package-diagram
+!pragma layout smetana
+skinparam shadowing false
+skinparam packageStyle folder
+top to bottom direction
+package "Browser: resources/web\n(index.html, app.js, styles.css)" as browser {
+}
+package "app\n(FairClassApp, QuizTimer)" as app {
+}
+package "web\n(WebServer, ApiHandler, FairClassApi,\nJsonViews, StaticFileHandler)" as web {
+}
+package "persistence\n(DataStore, CsvExporter, SampleData)" as persistence {
+}
+package "model\n(User, Course, ClassSession, Question,\nQuiz, BoardPage, CourseStatistics ...)" as model {
+}
+package "exception\n(4 checked exceptions)" as exception {
+}
+browser ..> web : HTTP + JSON
+app ..> web : starts
+web ..> persistence : save
+web ..> model : calls
+persistence ..> model : stores
+model ..> exception : throws
+@enduml

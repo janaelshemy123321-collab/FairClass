@@ -1,0 +1,18 @@
+@startuml state-question
+!pragma layout smetana
+skinparam shadowing false
+title State diagram: life cycle of a Question
+[*] --> DRAFT : new Question(id, text, marks)
+DRAFT : can change target students
+DRAFT --> DRAFT : setTargetStudents(students)
+DRAFT --> ACTIVE : activateQuestion(now, seconds)\n[session is ACTIVE]
+ACTIVE : students can answer once each
+ACTIVE : closesAt = now + seconds (if seconds > 0)
+ACTIVE --> ACTIVE : addResponse(r)\n[before closesAt, first answer]
+ACTIVE --> CLOSED : closeQuestion()\n(instructor)
+ACTIVE --> CLOSED : closeIfExpired(now)\n[now >= closesAt] (QuizTimer)
+ACTIVE --> CLOSED : session.endSession()
+CLOSED : results are final
+CLOSED : correct answer shown to students
+CLOSED --> [*]
+@enduml

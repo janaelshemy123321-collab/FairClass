@@ -1,0 +1,50 @@
+@startuml sequence-answer-question
+skinparam shadowing false
+title Sequence 2: a student answers a live question
+actor Student
+participant "app.js\n(Live Lecture)" as UI
+participant ApiHandler
+participant FairClassApi
+participant ":ClassSession" as S
+participant ":Question" as Q
+participant ":QuestionResponse" as R
+
+loop every 1 second
+  UI -> ApiHandler : GET /api/courses/{id}/room
+  ApiHandler --> UI : open questions for me\n(without the correct answer)
+end
+UI --> Student : question pops up like a slide\nwith a countdown
+Student -> UI : choose "True" and press Submit
+UI -> ApiHandler : POST /api/questions/{id}/answer
+ApiHandler -> FairClassApi : run route
+FairClassApi -> FairClassApi : requireStudentIn(course)
+FairClassApi -> S : submitAnswer(id, student, question, "True", now)
+S -> Q : closeIfExpired(now)
+alt time is up or question closed
+  S --> FairClassApi : IllegalStateException
+  FairClassApi --> UI : 400 "Time is up for this question"
+else question open
+  S -> R ** : new QuestionResponse(id, student, question, "True", now)
+  S -> Q : addResponse(response)
+  alt student already answered
+    Q --> S : DuplicateResponseException
+    S --> UI : 409 "already answered"
+  else question not sent to this student
+    Q --> S : IllegalArgumentException
+    S --> UI : 400 "not sent to ..."
+  else first answer
+    Q -> Q : responses.put(student, response)
+    S -> R : autoGrade()
+    opt question is AutoGradable (MCQ / TF)
+      R -> Q : checkAnswer("True")
+      R -> R : grade = marks or 0, graded = true
+    end
+    S --> FairClassApi : response
+    FairClassApi --> UI : 200 "Answer sent"
+  end
+end
+... after the question closes ...
+UI -> ApiHandler : GET /api/courses/{id}/room
+ApiHandler --> UI : myResult = CORRECT / WRONG\n+ correct answer
+UI --> Student : green or red reveal
+@enduml
